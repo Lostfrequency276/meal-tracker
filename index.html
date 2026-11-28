@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#16a34a" />
+  <title>Meal Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Barcode scanner library (camera + decoding of EAN/UPC barcodes) -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="prevDay" aria-label="Previous day">‹</button>
+    <div class="date-wrap" id="dateWrap">
+      <div id="dateLabel" class="date-label">Today</div>
+      <input type="date" id="datePicker" aria-label="Pick a date" />
+    </div>
+    <div class="date-label" id="viewTitle" hidden></div>
+    <button class="icon-btn" id="nextDay" aria-label="Next day">›</button>
+  </header>
+
+  <main>
+    <!-- ================= DIARY VIEW ================= -->
+    <section class="view" id="view-diary">
+      <section class="card summary">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120" class="ring">
+            <circle cx="60" cy="60" r="52" class="ring-bg" />
+            <circle cx="60" cy="60" r="52" class="ring-fg" id="calRing" />
+          </svg>
+          <div class="ring-text">
+            <div class="ring-big" id="calLeft">0</div>
+            <div class="ring-small" id="calLeftLabel">kcal left</div>
+          </div>
+        </div>
+        <div class="cal-equation">
+          <div><span id="calGoal">0</span><small>Goal</small></div>
+          <div class="op">−</div>
+          <div><span id="calEaten">0</span><small>Food</small></div>
+          <div class="op">+</div>
+          <div><span id="calExercise">0</span><small>Exercise</small></div>
+        </div>
+        <div class="macros">
+          <div class="macro" data-macro="protein">
+            <div class="macro-head"><span>Protein</span><span class="macro-val"></span></div>
+            <div class="bar"><div class="bar-fill protein"></div></div>
+          </div>
+          <div class="macro" data-macro="carbs">
+            <div class="macro-head"><span>Carbs</span><span class="macro-val"></span></div>
+            <div class="bar"><div class="bar-fill carbs"></div></div>
+          </div>
+          <div class="macro" data-macro="fat">
+            <div class="macro-head"><span>Fat</span><span class="macro-val"></span></div>
+            <div class="bar"><div class="bar-fill fat"></div></div>
+          </div>
+        </div>
+        <p class="goal-tag" id="goalTag"></p>
+      </section>
+
+      <!-- Meals get rendered here by app.js -->
+      <div id="meals"></div>
+
+      <!-- Workouts for the day (exercise.js) -->
+      <section class="card meal" id="exerciseCard"></section>
+    </section>
+
+    <!-- ================= WEIGHT VIEW ================= -->
+    <section class="view" id="view-weight" hidden>
+      <section class="card">
+        <div class="stats3">
+          <div><b id="wCurrent">–</b><small>Current</small></div>
+          <div><b id="wChange">–</b><small>Change</small></div>
+          <div><b id="wTarget">–</b><small>Target</small></div>
+        </div>
+        <p class="hint center" id="wEta"></p>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">Progress</h3>
+        <div class="range-tabs" id="rangeTabs">
+          <button data-days="30" class="active">30 d</button>
+          <button data-days="90">90 d</button>
+          <button data-days="365">1 y</button>
+          <button data-days="0">All</button>
+        </div>
+        <div id="weightChart" class="chart"></div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">Log weight</h3>
+        <form id="weightForm" class="row">
+          <input type="date" id="weightDate" required />
+          <input type="number" id="weightKg" step="0.1" min="20" max="400" placeholder="kg" required />
+          <button class="btn primary" type="submit">Save</button>
+        </form>
+        <ul class="history" id="weightHistory"></ul>
+      </section>
+    </section>
+
+    <!-- ================= GOALS VIEW ================= -->
+    <section class="view" id="view-goals" hidden>
+      <section class="card">
+        <h3 class="card-title">About you</h3>
+        <form id="profileForm" class="grid-form">
+          <label>Sex
+            <select name="sex">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </label>
+          <label>Age<input name="age" type="number" min="10" max="100" required /></label>
+          <label>Height (cm)<input name="height" type="number" min="100" max="250" required /></label>
+          <label>Target weight (kg)<input name="targetWeight" type="number" step="0.1" min="20" max="400" placeholder="optional" /></label>
+          <label class="full">Activity level
+            <select name="activity">
+              <option value="1.2">Sedentary – little or no exercise</option>
+              <option value="1.375">Lightly active – sport 1–3× a week</option>
+              <option value="1.55">Moderately active – sport 3–5× a week</option>
+              <option value="1.725">Very active – hard sport 6–7× a week</option>
+              <option value="1.9">Extremely active – physical job + training</option>
+            </select>
+          </label>
+
+          <div class="full">
+            <div class="label-text">Goal</div>
+            <div class="segmented" id="goalSeg">
+              <label><input type="radio" name="goal" value="lose" /><span>Lose fat</span></label>
+              <label><input type="radio" name="goal" value="maintain" /><span>Maintain</span></label>
+              <label><input type="radio" name="goal" value="gain" /><span>Build muscle</span></label>
+            </div>
+          </div>
+          <label class="full" id="paceWrap">Pace
+            <select name="pace"></select>
+          </label>
+        </form>
+        <p class="hint" id="noWeightHint" hidden>Log your weight in the <b>Weight</b> tab to get your numbers.</p>
+      </section>
+
+      <section class="card" id="planCard">
+        <h3 class="card-title">Your daily plan</h3>
+        <div class="plan-kcal"><b id="planKcal">–</b> kcal / day</div>
+        <div class="plan-macros">
+          <div class="pm protein"><b id="planProtein">–</b><small>Protein</small><em id="planProteinNote"></em></div>
+          <div class="pm carbs"><b id="planCarbs">–</b><small>Carbs</small><em id="planCarbsNote"></em></div>
+          <div class="pm fat"><b id="planFat">–</b><small>Fat</small><em id="planFatNote"></em></div>
+        </div>
+        <details class="how">
+          <summary>How is this calculated?</summary>
+          <div id="planExplain"></div>
+        </details>
+        <p class="warn" id="planWarn" hidden></p>
+      </section>
+
+      <section class="card">
+        <label class="switch-row">
+          <span>
+            <b>Use calculated goals</b><br />
+            <small class="muted">Updates automatically every time you log your weight.</small>
+          </span>
+          <input type="checkbox" id="autoGoals" />
+        </label>
+        <form id="goalsForm" class="grid-form manual-goals">
+          <label class="full">Calories (kcal)<input name="kcal" type="number" min="0" required /></label>
+          <label>Protein (g)<input name="protein" type="number" min="0" required /></label>
+          <label>Carbs (g)<input name="carbs" type="number" min="0" required /></label>
+          <label>Fat (g)<input name="fat" type="number" min="0" required /></label>
+          <p class="hint full" id="goalsCheck"></p>
+          <button class="btn primary full" type="submit">Save manual goals</button>
+        </form>
+      </section>
+
+      <section class="card" id="mealPlanCard">
+        <h3 class="card-title">Meal plan</h3>
+        <p class="hint">How your daily calories are split across meals. Drag a slider – the others adjust so it always adds up to 100 %.</p>
+        <div class="presets" id="mealPresets"></div>
+        <div id="mealSliders"></div>
+        <label class="switch-row redistribute">
+          <span>
+            <b>Skipped a meal? Move its calories</b><br />
+            <small class="muted">If you skip breakfast, its calories go to lunch, dinner and snacks that day.</small>
+          </span>
+          <input type="checkbox" id="redistribute" />
+        </label>
+      </section>
+
+      <section class="card" id="workoutSettings">
+        <h3 class="card-title">Workouts</h3>
+        <label class="meal-pick">Add burned calories to my daily goal
+          <select id="exerciseShare">
+            <option value="0">Off – my activity level already covers my training</option>
+            <option value="0.5">50 % (recommended – trackers tend to overestimate)</option>
+            <option value="0.75">75 %</option>
+            <option value="1">100 %</option>
+          </select>
+        </label>
+        <p class="warn" id="doubleCountWarn" hidden></p>
+
+        <div class="strava">
+          <div class="strava-head">
+            <span class="strava-logo">STRAVA</span>
+            <span id="stravaStatus" class="muted small">Not connected</span>
+          </div>
+          <div id="stravaConnected" hidden>
+            <div class="row">
+              <button class="btn grow" id="stravaSync">🔄 Sync now</button>
+              <button class="btn danger" id="stravaDisconnect">Disconnect</button>
+            </div>
+          </div>
+          <div id="stravaSetup">
+            <details class="how" id="stravaHelp">
+              <summary>How to connect your Amazfit (one-time setup)</summary>
+              <ol class="steps">
+                <li>In the <b>Zepp app</b>: Profile → <b>Add accounts</b> → <b>Strava</b>, and log in. Your Helio Strap workouts now upload to Strava automatically.</li>
+                <li>On a computer, go to <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> and create an app (any name and website). Set <b>Authorization Callback Domain</b> to <code id="callbackDomain">localhost</code>.</li>
+                <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the fields below and press Connect.</li>
+              </ol>
+              <p class="muted small">The ID and secret are only saved on this device.</p>
+            </details>
+            <form id="stravaForm" class="grid-form">
+              <label>Client ID<input name="clientId" inputmode="numeric" required /></label>
+              <label>Client Secret<input name="clientSecret" type="password" autocomplete="off" required /></label>
+              <button class="btn primary full strava-btn" type="submit">Connect with Strava</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="card footer-actions">
+        <button class="btn ghost" id="exportBtn">⬇️ Export data</button>
+        <label class="btn ghost">⬆️ Import data<input type="file" id="importFile" accept="application/json" hidden /></label>
+      </section>
+      <p class="credit">Food data from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</p>
+    </section>
+  </main>
+
+  <!-- ================= Bottom navigation ================= -->
+  <nav class="bottom-nav">
+    <button data-view="diary" class="active"><span>📒</span>Diary</button>
+    <button data-view="weight"><span>⚖️</span>Weight</button>
+    <button data-view="goals"><span>🎯</span>Goals</button>
+  </nav>
+
+  <!-- ===== Add food sheet ===== -->
+  <div class="sheet" id="addSheet" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2>Add to <span id="addMealName">Breakfast</span></h2>
+        <button class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="scan">📷 Scan</button>
+        <button class="tab" data-tab="search">🔎 Search</button>
+        <button class="tab" data-tab="recent">🕘 Recent</button>
+        <button class="tab" data-tab="custom">✏️ Custom</button>
+      </div>
+
+      <div class="tab-panel" data-panel="scan">
+        <div id="reader"></div>
+        <p class="hint" id="scanHint">Point your camera at the barcode.</p>
+        <form id="manualBarcode" class="row">
+          <input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="…or type barcode number" id="barcodeInput" />
+          <button class="btn" type="submit">Look up</button>
+        </form>
+      </div>
+
+      <div class="tab-panel" data-panel="search" hidden>
+        <form id="searchForm" class="row">
+          <input type="search" placeholder="e.g. Nutella, Skyr, Oat milk" id="searchInput" />
+          <button class="btn" type="submit">Search</button>
+        </form>
+        <ul class="results" id="searchResults"></ul>
+      </div>
+
+      <div class="tab-panel" data-panel="recent" hidden>
+        <ul class="results" id="recentList"></ul>
+      </div>
+
+      <div class="tab-panel" data-panel="custom" hidden>
+        <form id="customForm" class="grid-form">
+          <label class="full">Name<input name="name" required placeholder="Homemade pasta" /></label>
+          <p class="hint full">Values per 100 g:</p>
+          <label>Calories (kcal)<input name="kcal" type="number" step="any" min="0" required /></label>
+          <label>Protein (g)<input name="protein" type="number" step="any" min="0" value="0" /></label>
+          <label>Carbs (g)<input name="carbs" type="number" step="any" min="0" value="0" /></label>
+          <label>Fat (g)<input name="fat" type="number" step="any" min="0" value="0" /></label>
+          <button class="btn full" type="submit">Continue</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Food detail / amount sheet ===== -->
+  <div class="sheet" id="foodSheet" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="foodTitle">Food</h2>
+        <button class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="food-top">
+        <img id="foodImg" alt="" />
+        <div>
+          <div id="foodBrand" class="muted"></div>
+          <div id="foodBarcode" class="muted small"></div>
+        </div>
+      </div>
+      <div class="row amount-row">
+        <input type="number" id="amountInput" step="any" min="0" value="100" />
+        <select id="unitSelect"></select>
+      </div>
+      <div class="food-macros">
+        <div><b id="fKcal">0</b><small>kcal</small></div>
+        <div><b id="fProtein">0</b><small>Protein</small></div>
+        <div><b id="fCarbs">0</b><small>Carbs</small></div>
+        <div><b id="fFat">0</b><small>Fat</small></div>
+      </div>
+      <label class="meal-pick">Meal
+        <select id="mealSelect"></select>
+      </label>
+      <div class="row">
+        <button class="btn danger" id="deleteEntry" hidden>Delete</button>
+        <button class="btn primary grow" id="saveEntry">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Workout sheet (add / view) ===== -->
+  <div class="sheet" id="workoutSheet" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h2 id="workoutTitle">Add workout</h2>
+        <button class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <form id="workoutForm" class="grid-form">
+        <label class="full">Type
+          <select name="type" id="workoutType"></select>
+        </label>
+        <label>Start time<input name="time" type="time" required /></label>
+        <label>Duration (min)<input name="minutes" type="number" min="1" max="1440" required /></label>
+        <label>Distance (km)<input name="km" type="number" step="0.01" min="0" placeholder="optional" /></label>
+        <label>Calories (kcal)<input name="kcal" type="number" min="0" id="workoutKcal" /></label>
+        <p class="hint full" id="workoutEstimate"></p>
+        <div class="row full">
+          <button class="btn danger" type="button" id="deleteWorkout" hidden>Delete</button>
+          <button class="btn primary grow" type="submit" id="saveWorkout">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+  <script src="goals.js"></script>
+  <script src="meals.js"></script>
+  <script src="exercise.js"></script>
+</body>
+</html>
